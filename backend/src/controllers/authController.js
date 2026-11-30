@@ -49,3 +49,11 @@ export async function login(req, res) {
     },
   });
 }
+export async function currentUser(req, res) {
+  res.json({ user: req.user });
+}
+
+export async function logout(req, res) {
+  res.clearCookie(COOKIE_NAME, cookieOptions);
+  res.json({ message: "Logged out successfully" });
+}
