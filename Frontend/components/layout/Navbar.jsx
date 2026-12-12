@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
-import Container from "./container";
+import Container from "./Container";
 
 import Button from "../ui/Button";
 
