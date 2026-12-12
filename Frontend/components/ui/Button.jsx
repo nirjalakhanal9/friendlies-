@@ -1,4 +1,4 @@
-const variants = {
+﻿const variants = {
   primary: "bg-brand-600 text-white hover:bg-brand-700",
   outline: "border border-brand-600 text-brand-700 hover:bg-brand-50",
   ghost: "text-slate-700 hover:bg-slate-100",

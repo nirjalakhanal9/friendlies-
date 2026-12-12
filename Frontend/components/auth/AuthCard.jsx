@@ -1,4 +1,4 @@
-export default function AuthCard({ title, subtitle, children, footer }) {
+﻿export default function AuthCard({ title, subtitle, children, footer }) {
   return (
     <div
       className="flex min-h-[calc(100vh-4rem)] items-start justify-center

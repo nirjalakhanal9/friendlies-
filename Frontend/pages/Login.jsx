@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
 import Alert from "../components/ui/Alert";
@@ -39,7 +39,7 @@ export default function Login() {
   return (
     <AuthCard
       title="Welcome back"
-      subtitle="Log in to your CampusHub account"
+      subtitle="Log in to your Friendlies account"
       footer={
         <>
           New here?{" "}

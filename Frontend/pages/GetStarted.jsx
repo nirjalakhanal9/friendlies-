@@ -5,7 +5,7 @@ export default function GetStarted() {
     <div className="min-h-screen bg-teal-50/40 text-slate-900 flex flex-col">
       <header className="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
         <Link to="/" className="text-xl font-bold text-teal-700">
-          CampusHub
+          Friendlies
         </Link>
         <Link
           to="/login"
@@ -20,7 +20,7 @@ export default function GetStarted() {
           Get Started
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-3">
-          Set up your CampusHub account
+          Set up your Friendlies account
         </h1>
         <p className="text-slate-600 max-w-xl mx-auto mb-10">
           Choose how you want to continue into the campus portal.
@@ -50,7 +50,7 @@ export default function GetStarted() {
                 Existing Member
               </h2>
               <p className="text-sm text-slate-600 mb-6">
-                Already registered in CampusHub? Sign in to open your dashboard.
+                Already registered in Friendlies? Sign in to open your dashboard.
               </p>
             </div>
             <Link

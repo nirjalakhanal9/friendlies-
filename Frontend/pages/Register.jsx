@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
 import Alert from "../components/ui/Alert";
@@ -45,7 +45,7 @@ export default function Register() {
   return (
     <AuthCard
       title="Create your account"
-      subtitle="Join CampusHub in under a minute"
+      subtitle="Join Friendlies in under a minute"
       footer={
         <>
           Already have an account?{" "}
