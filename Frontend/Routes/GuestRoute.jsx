@@ -1,10 +1,10 @@
-﻿import { Navigate } from "react-router-dom";
+﻿import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 
-export default function GuestRoute({ children }) {
+export default function GuestRoute() {
   const { user } = useAuth();
   if (user) {
     return <Navigate to="/dashboard" replace />;
   }
-  return children;
+  return <Outlet />;
 }
