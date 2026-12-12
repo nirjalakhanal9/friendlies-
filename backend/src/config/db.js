@@ -36,11 +36,7 @@ export async function ensureDatabase(){
             console.log(`Database ${DB_NAME} created`);
         };
     }finally{
-<<<<<<< Updated upstream
-        await client.end();    }
-=======
     await client.end();    }
->>>>>>> Stashed changes
 };
 
 export async function testConnection(){
