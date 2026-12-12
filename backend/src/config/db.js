@@ -36,7 +36,7 @@ export async function ensureDatabase(){
             console.log(`Database ${DB_NAME} created`);
         };
     }finally{
-        await client.end();    }
+        // await client.end();    }
 };
 
 export async function testConnection(){
