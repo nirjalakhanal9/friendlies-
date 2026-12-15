@@ -7,8 +7,11 @@ import cors from 'cors';
 import { logger } from './src/middleware/logger.js';
 import { notFound } from './src/middleware/notFound.js';
 import { errorHandler } from './src/middleware/errorHandler.js';
+
 import authRoutes from './src/routes/authRoutes.js';
 import studentRoutes from './src/routes/studentRoutes.js';
+import projectRoutes from './src/routes/projectRoutes.js';
+
 import { initDb } from './src/config/initDb.js';
 
 const app = express();
@@ -29,6 +32,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/students', studentRoutes);
+app.use('/api/projects', projectRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
