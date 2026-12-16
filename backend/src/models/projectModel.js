@@ -115,6 +115,7 @@ export async function createProjectTables() {
   }
 }
 
+// READ: Get all projects
 export async function getAllProjects() {
   const result = await pool.query(
     "SELECT * FROM projects ORDER BY id ASC"
@@ -123,6 +124,75 @@ export async function getAllProjects() {
   return result.rows;
 }
 
+// READ: Get one project
+export async function getProjectById(projectId) {
+  const result = await pool.query(
+    "SELECT * FROM projects WHERE id = $1",
+    [projectId]
+  );
+
+  return result.rows[0];
+}
+
+// CREATE: Add a new project
+export async function createProject(project) {
+  const { title, type, has, needs, roles } = project;
+
+  const result = await pool.query(
+    `INSERT INTO projects (title, type, has, needs, roles)
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING *`,
+    [
+      title,
+      type,
+      has,
+      needs,
+      JSON.stringify(roles)
+    ]
+  );
+
+  return result.rows[0];
+}
+
+// UPDATE: Edit an existing project
+export async function updateProject(projectId, project) {
+  const { title, type, has, needs, roles } = project;
+
+  const result = await pool.query(
+    `UPDATE projects
+     SET title = $1,
+         type = $2,
+         has = $3,
+         needs = $4,
+         roles = $5
+     WHERE id = $6
+     RETURNING *`,
+    [
+      title,
+      type,
+      has,
+      needs,
+      JSON.stringify(roles),
+      projectId
+    ]
+  );
+
+  return result.rows[0];
+}
+
+// DELETE: Remove a project
+export async function deleteProject(projectId) {
+  const result = await pool.query(
+    `DELETE FROM projects
+     WHERE id = $1
+     RETURNING *`,
+    [projectId]
+  );
+
+  return result.rows[0];
+}
+
+// Get applications belonging to a user
 export async function getUserApplications(userId) {
   const result = await pool.query(
     `SELECT project_id, role_name
@@ -134,6 +204,7 @@ export async function getUserApplications(userId) {
   return result.rows;
 }
 
+// Apply to a project
 export async function createApplication(projectId, userId, roleName) {
   const result = await pool.query(
     `INSERT INTO applications (project_id, user_id, role_name)
@@ -141,15 +212,6 @@ export async function createApplication(projectId, userId, roleName) {
      ON CONFLICT (project_id, user_id, role_name) DO NOTHING
      RETURNING *`,
     [projectId, userId, roleName]
-  );
-
-  return result.rows[0];
-}
-
-export async function getProjectById(projectId) {
-  const result = await pool.query(
-    "SELECT * FROM projects WHERE id = $1",
-    [projectId]
   );
 
   return result.rows[0];
