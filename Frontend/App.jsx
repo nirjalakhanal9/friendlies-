@@ -1,10 +1,11 @@
-﻿import Home from "./pages/Home";
+import Home from "./pages/Home";
 import Layout from "./components/layout/Layout";
 import { Routes, Route } from "react-router-dom";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Terms from "./pages/Terms";
+import PostProject from "./pages/PostProject";
 import { api } from "./api/Client";
 import { useEffect } from "react";
 import Dashboard from "./pages/Dashboard";
@@ -27,9 +28,12 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
       </Route>
+
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/projects/new" element={<PostProject />} />
       </Route>
+
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
