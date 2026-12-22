@@ -1,4 +1,3 @@
-
 import { COOKIE_NAME, verifyToken } from '../utils/token.js';
 import { findById } from '../models/userModel.js';
 import { AppError } from '../utils/AppError.js';
@@ -28,9 +27,12 @@ export async function requireAuth(req, res, next) {
     }
 
     req.user = user;
+    req.userId = user.id;
 
     return next();
   } catch (error) {
     return next(error);
   }
 }
+
+export const protect = requireAuth;

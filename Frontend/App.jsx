@@ -1,17 +1,16 @@
-﻿
-import Home from "./src/pages/Home";
-import Layout from "./src/components/layout/Layout";
+import Home from "./pages/Home";
+import Layout from "./components/layout/Layout";
 import { Routes, Route } from "react-router-dom";
-import NotFound from "./src/pages/NotFound";
-import Login from "./src/pages/Login";
-import Register from "./src/pages/Register";
-import Terms from "./src/pages/Terms";
-import PostProject from "./src/pages/PostProject";
-import { api } from "./src/api/Client";
+import NotFound from "./pages/NotFound";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Terms from "./pages/Terms";
+import PostProject from "./pages/PostProject";
+import { api } from "./api/Client";
 import { useEffect } from "react";
-import Dashboard from "./src/pages/Dashboard";
-import GuestRoute from "./src/Routes/GuestRoute";
-import ProtectedRoute from "./src/Routes/ProtectedRoute";
+import Dashboard from "./pages/Dashboard";
+import GuestRoute from "./routes/GuestRoute";
+import ProtectedRoute from "./routes/ProtectedRoute";
 
 export default function App() {
   useEffect(() => {

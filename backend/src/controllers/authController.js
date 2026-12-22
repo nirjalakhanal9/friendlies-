@@ -1,4 +1,3 @@
-
 import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
 import { validateRegister, validateLogin } from "../utils/validator.js";
@@ -32,58 +31,5 @@ export async function register(req, res) {
   res.status(201).json({
     message: "Registered successfully",
     user,
-  });
-}
-
-export async function login(req, res) {
-  const error = validateLogin(req.body);
-
-  if (error) {
-    throw new AppError(error, 400);
-  }
-
-  const email = req.body.email.trim().toLowerCase();
-  const user = await findByEmail(email);
-
-  const passwordMatches = user
-    ? await bcrypt.compare(req.body.password, user.password_hash)
-    : false;
-
-  if (!user || !passwordMatches) {
-    throw new AppError("Invalid email or password", 401);
-  }
-
-  const token = signToken(user.id);
-
-  res.cookie(COOKIE_NAME, token, cookieOptions);
-
-  res.json({
-    message: "Logged in successfully",
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    },
-  });
-}
-
-export async function currentUser(req, res) {
-  res.json({
-    user: {
-      id: req.user.id,
-      name: req.user.name,
-      email: req.user.email,
-      role: req.user.role,
-      created_at: req.user.created_at,
-    },
-  });
-}
-
-export async function logout(req, res) {
-  res.clearCookie(COOKIE_NAME, clearCookieOptions);
-
-  res.json({
-    message: "Logged out successfully",
   });
 }
