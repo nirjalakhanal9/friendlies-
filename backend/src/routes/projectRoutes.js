@@ -1,4 +1,4 @@
-﻿
+
 import { Router } from "express";
 
 import {
@@ -7,7 +7,8 @@ import {
   addProject,
   editProject,
   removeProject,
-  applyToProject
+  applyToProject,
+  reportProject
 } from "../controllers/projectController.js";
 
 import { requireAuth } from "../middleware/authMiddleware.js";
@@ -20,16 +21,17 @@ router.get("/", requireAuth, listProjects);
 // Read one project
 router.get("/:id", requireAuth, getProject);
 
-// Create a project (Admin only)
+// Any authenticated user can create a project
 router.post("/", requireAuth, addProject);
 
-// Update a project (Admin only)
+// Owner or admin can update
 router.put("/:id", requireAuth, editProject);
 
-// Delete a project (Admin only)
+// Owner or admin can delete
 router.delete("/:id", requireAuth, removeProject);
 
 // Apply to a project
 router.post("/:id/apply", requireAuth, applyToProject);
+router.post("/:id/report", requireAuth, reportProject);
 
 export default router;

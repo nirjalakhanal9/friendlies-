@@ -95,6 +95,19 @@ export async function createProjectTables() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS reports (
+      id SERIAL PRIMARY KEY,
+      reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+      reason VARCHAR(80) NOT NULL,
+      details TEXT NOT NULL DEFAULT '',
+      status VARCHAR(20) NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved')),
+      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      resolved_at TIMESTAMP
+    )
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS applications (
       id SERIAL PRIMARY KEY,
       project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
@@ -137,7 +150,7 @@ export async function createProject(project, ownerId) {
   return result.rows[0];
 }
 
-export async function updateProject(projectId, project) {
+export async function updateProject(projectId, project, ownerId = null, isAdmin = false) {
   const { title, type, description, has, needs, roles, creditAgreement } = project;
   const result = await pool.query(
     `UPDATE projects
@@ -148,15 +161,15 @@ export async function updateProject(projectId, project) {
          needs = $5,
          roles = $6,
          credit_agreement = $7
-     WHERE id = $8
+     WHERE id = $8 AND ($9::boolean = TRUE OR owner_id = $10)
      RETURNING *`,
-    [title, type, description, has, needs, JSON.stringify(roles), creditAgreement, projectId]
+    [title, type, description, has, needs, JSON.stringify(roles), creditAgreement, projectId, isAdmin, ownerId]
   );
   return result.rows[0];
 }
 
-export async function deleteProject(projectId) {
-  const result = await pool.query("DELETE FROM projects WHERE id = $1 RETURNING *", [projectId]);
+export async function deleteProject(projectId, ownerId = null, isAdmin = false) {
+  const result = await pool.query("DELETE FROM projects WHERE id = $1 AND ($2::boolean = TRUE OR owner_id = $3) RETURNING *", [projectId, isAdmin, ownerId]);
   return result.rows[0];
 }
 

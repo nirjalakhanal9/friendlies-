@@ -10,11 +10,6 @@ import {
 
 import { AppError } from "../utils/AppError.js";
 
-function requireAdmin(req) {
-  if (req.user.role !== "admin") {
-    throw new AppError("Access denied. Admin permission required.", 403);
-  }
-}
 
 function validateProject(data) {
   const { title, type, description, has, needs, roles, creditAgreement } = data;
@@ -94,27 +89,26 @@ export async function addProject(req, res) {
   res.status(201).json({ message: "Project created successfully", project });
 }
 
-// Project editing and deletion remain restricted to admins.
+// Users can manage their own projects; admins can manage every project.
 export async function editProject(req, res) {
-  requireAdmin(req);
   const projectId = Number(req.params.id);
   if (!Number.isInteger(projectId) || projectId <= 0) {
     throw new AppError("Invalid project ID", 400);
   }
   const existingProject = await getProjectById(projectId);
   if (!existingProject) throw new AppError("Project not found", 404);
+  if (req.user.role !== "admin" && Number(existingProject.owner_id) !== Number(req.user.id)) throw new AppError("You can only edit your own projects", 403);
   const projectData = validateProject(req.body);
-  const project = await updateProject(projectId, projectData);
+  const project = await updateProject(projectId, projectData, req.user.id, req.user.role === "admin");
   res.json({ message: "Project updated successfully", project });
 }
 
 export async function removeProject(req, res) {
-  requireAdmin(req);
   const projectId = Number(req.params.id);
   if (!Number.isInteger(projectId) || projectId <= 0) {
     throw new AppError("Invalid project ID", 400);
   }
-  const project = await deleteProject(projectId);
+  const project = await deleteProject(projectId, req.user.id, req.user.role === "admin");
   if (!project) throw new AppError("Project not found", 404);
   res.json({ message: "Project deleted successfully", project });
 }
@@ -141,4 +135,17 @@ export async function applyToProject(req, res) {
   if (!application) throw new AppError("You have already requested this role", 409);
 
   res.status(201).json({ message: "Application submitted successfully", application });
+}
+
+export async function reportProject(req,res) {
+  const projectId=Number(req.params.id);
+  const {reason,details=''}=req.body||{};
+  if(!Number.isInteger(projectId)||projectId<1) throw new AppError('Invalid project ID',400);
+  if(typeof reason!=='string'||!reason.trim()) throw new AppError('Choose a reason for the report',400);
+  if(typeof details!=='string'||details.length>1500) throw new AppError('Report details must be under 1500 characters',400);
+  const project=await getProjectById(projectId);
+  if(!project) throw new AppError('Project not found',404);
+  const pool=(await import('../config/db.js')).default;
+  const result=await pool.query(`INSERT INTO reports(reporter_id,project_id,reason,details) VALUES($1,$2,$3,$4) RETURNING id,status,created_at`,[req.user.id,projectId,reason.trim(),details.trim()]);
+  res.status(201).json({message:'Report submitted for review',report:result.rows[0]});
 }
