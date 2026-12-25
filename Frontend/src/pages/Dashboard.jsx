@@ -7,108 +7,98 @@ const formatDate = (value) => {
   if (!value) return "Recently joined";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Recently joined";
-  return new Intl.DateTimeFormat(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(date);
 };
 
-const getRoles = (project) =>
-  Array.isArray(project.roles) ? project.roles : [];
-
+const getRoles = (project) => Array.isArray(project.roles) ? project.roles : [];
 const getSkills = (value) => Array.isArray(value) ? value : [];
+const initials = (name = "Student") => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
-function ProjectCard({ project, applications, onApply, applyingId }) {
+function ProjectCard({ project, applications, onApply, applyingId, index }) {
   const roles = getRoles(project);
   const filled = roles.filter((role) => role.filledBy).length;
   const openRoles = roles.filter((role) => !role.filledBy);
+  const progress = roles.length ? Math.round((filled / roles.length) * 100) : 0;
   const appliedNames = applications
     .filter((item) => Number(item.project_id) === Number(project.id))
     .map((item) => item.role_name);
+  const covered = getSkills(project.has);
+  const needed = getSkills(project.needs);
+  const palette = [
+    { tag: "bg-[#e8edff] text-[#334a9b]", bar: "bg-[#5268bd]", dot: "bg-[#5268bd]" },
+    { tag: "bg-[#fce9e3] text-[#9a4e3b]", bar: "bg-[#d77b60]", dot: "bg-[#d77b60]" },
+    { tag: "bg-[#e4f1e9] text-[#356d50]", bar: "bg-[#57966e]", dot: "bg-[#57966e]" },
+    { tag: "bg-[#f2eafd] text-[#704a9b]", bar: "bg-[#9871c4]", dot: "bg-[#9871c4]" },
+  ][index % 4];
 
   return (
-    <article className="overflow-hidden border border-[#e7e4dc] bg-white">
-      <div className="p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#a45b4c]">
-              {project.type || "Project"}
-            </p>
-            <h3 className="mt-2 text-xl font-semibold tracking-tight text-[#262722]">
-              {project.title}
-            </h3>
-          </div>
-          <span className="border border-[#e7e4dc] px-3 py-1 text-xs text-[#686a62]">
-            {openRoles.length} {openRoles.length === 1 ? "role" : "roles"} open
-          </span>
-        </div>
+    <article className="group flex h-full flex-col rounded-[18px] border border-[#e6e4df] bg-white p-5 shadow-[0_2px_10px_rgba(26,35,58,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-[#cbd3ed] hover:shadow-[0_12px_30px_rgba(26,35,58,0.08)] sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <span className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide ${palette.tag}`}>
+          {project.type || "Creative project"}
+        </span>
+        <span className="rounded-full bg-[#f4f5f7] px-3 py-1 text-[11px] font-medium text-[#586174]">
+          {openRoles.length ? `${openRoles.length} ${openRoles.length === 1 ? "role" : "roles"} open` : "Team complete"}
+        </span>
+      </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#85867e]">
-              Already covered
-            </p>
-            <p className="mt-2 text-sm leading-6 text-[#55574f]">
-              {getSkills(project.has).length
-                ? getSkills(project.has).join(", ")
-                : "Not specified"}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#85867e]">
-              Looking for
-            </p>
-            <p className="mt-2 text-sm leading-6 text-[#55574f]">
-              {getSkills(project.needs).length
-                ? getSkills(project.needs).join(", ")
-                : openRoles.map((role) => role.name).join(", ") || "No details yet"}
-            </p>
+      <div className="mt-4">
+        <h3 className="text-[19px] font-semibold leading-snug tracking-[-0.025em] text-[#19233d]">{project.title}</h3>
+        <p className="mt-2 line-clamp-2 min-h-[42px] text-[13px] leading-[1.65] text-[#72798a]">
+          {project.description || "A student idea looking for the right people to bring it to life."}
+        </p>
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="rounded-xl bg-[#f6f7fa] p-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8b91a0]">Bringing</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {covered.length ? covered.slice(0, 3).map((skill) => (
+              <span key={skill} className="rounded-md bg-white px-2 py-1 text-[11px] font-medium text-[#566078]">{skill}</span>
+            )) : <span className="text-xs text-[#9298a5]">Not listed</span>}
+            {covered.length > 3 && <span className="px-1 py-1 text-[11px] text-[#7c8495]">+{covered.length - 3}</span>}
           </div>
         </div>
-
-        <div className="mt-5 border-t border-[#efede7] pt-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#85867e]">
-              Project roles
-            </p>
-            <p className="text-xs text-[#777970]">
-              {filled} of {roles.length} filled
-            </p>
+        <div className="rounded-xl bg-[#fff8ed] p-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#aa8751]">Looking for</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {(needed.length ? needed : openRoles.map((role) => role.name)).slice(0, 3).map((skill) => (
+              <span key={skill} className="rounded-md bg-white px-2 py-1 text-[11px] font-medium text-[#806a48]">{skill}</span>
+            ))}
+            {!needed.length && !openRoles.length && <span className="text-xs text-[#a08e72]">All set</span>}
           </div>
+        </div>
+      </div>
 
-          {roles.length ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {roles.map((role) => {
-                const alreadyApplied = appliedNames.includes(role.name);
-                return (
-                  <div
-                    key={role.name}
-                    className="flex flex-wrap items-center gap-2 border border-[#e9e6de] px-3 py-2 text-sm"
-                  >
-                    <span className="text-[#42443d]">{role.name}</span>
-                    {role.filledBy ? (
-                      <span className="text-xs text-[#777970]">Filled</span>
-                    ) : alreadyApplied ? (
-                      <span className="text-xs font-medium text-[#a45b4c]">Requested</span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onApply(project.id, role.name)}
-                        disabled={applyingId === `${project.id}:${role.name}`}
-                        className="text-xs font-semibold text-[#a45b4c] underline decoration-[#d8b5ac] underline-offset-4 hover:text-[#813f34] disabled:opacity-50"
-                      >
-                        {applyingId === `${project.id}:${role.name}` ? "Sending…" : "Request role"}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
+      <div className="mt-5 border-t border-[#eef0f3] pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-[#4f586d]">Team progress</span>
+          <span className="text-xs font-semibold tabular-nums text-[#263451]">{progress}% <span className="font-normal text-[#8b91a0]">· {filled}/{roles.length} roles</span></span>
+        </div>
+        <div className="mt-2 h-[6px] overflow-hidden rounded-full bg-[#edf0f5]">
+          <div className={`h-full rounded-full transition-all ${palette.bar}`} style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        {roles.length ? roles.map((role) => {
+          const alreadyApplied = appliedNames.includes(role.name);
+          return (
+            <div key={role.name} className="flex min-h-9 items-center gap-2 rounded-lg border border-[#e8eaf0] bg-white px-3 py-1.5">
+              <span className={`h-1.5 w-1.5 rounded-full ${role.filledBy ? "bg-[#5a9b72]" : palette.dot}`} />
+              <span className="text-xs font-medium text-[#4e5669]">{role.name}</span>
+              {role.filledBy ? (
+                <span className="text-[10px] font-semibold text-[#548364]">Filled</span>
+              ) : alreadyApplied ? (
+                <span className="text-[10px] font-semibold text-[#a35b47]">Requested</span>
+              ) : (
+                <button type="button" onClick={() => onApply(project.id, role.name)} disabled={applyingId === `${project.id}:${role.name}`} className="text-[10px] font-bold text-[#4359a7] underline decoration-[#b7c1e8] underline-offset-2 transition hover:text-[#263c8c] disabled:opacity-50">
+                  {applyingId === `${project.id}:${role.name}` ? "Sending…" : "Ask to join"}
+                </button>
+              )}
             </div>
-          ) : (
-            <p className="mt-2 text-sm text-[#777970]">No roles have been added yet.</p>
-          )}
-        </div>
+          );
+        }) : <span className="text-xs text-[#9298a5]">Roles have not been added yet.</span>}
       </div>
     </article>
   );
@@ -140,36 +130,19 @@ export default function Dashboard() {
     }
   }, []);
 
-  useEffect(() => {
-    loadProjects();
-  }, [loadProjects]);
+  useEffect(() => { loadProjects(); }, [loadProjects]);
 
-  const openRoleCount = useMemo(
-    () => projects.reduce(
-      (total, project) => total + getRoles(project).filter((role) => !role.filledBy).length,
-      0
-    ),
-    [projects]
-  );
+  const openRoleCount = useMemo(() => projects.reduce(
+    (total, project) => total + getRoles(project).filter((role) => !role.filledBy).length, 0
+  ), [projects]);
 
   const filteredProjects = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return projects.filter((project) => {
       const hasOpenRoles = getRoles(project).some((role) => !role.filledBy);
-      const hasMyApplication = applications.some(
-        (item) => Number(item.project_id) === Number(project.id)
-      );
-      const matchesFilter =
-        filter === "all" ||
-        (filter === "open" && hasOpenRoles) ||
-        (filter === "mine" && hasMyApplication);
-      const searchable = [
-        project.title,
-        project.type,
-        ...getSkills(project.has),
-        ...getSkills(project.needs),
-        ...getRoles(project).map((role) => role.name),
-      ].join(" ").toLowerCase();
+      const hasMyApplication = applications.some((item) => Number(item.project_id) === Number(project.id));
+      const matchesFilter = filter === "all" || (filter === "open" && hasOpenRoles) || (filter === "mine" && hasMyApplication);
+      const searchable = [project.title, project.type, project.description, ...getSkills(project.has), ...getSkills(project.needs), ...getRoles(project).map((role) => role.name)].join(" ").toLowerCase();
       return matchesFilter && (!normalizedQuery || searchable.includes(normalizedQuery));
     });
   }, [projects, applications, filter, query]);
@@ -179,11 +152,8 @@ export default function Dashboard() {
     setApplyingId(key);
     setNotice("");
     try {
-      await api(`/projects/${projectId}/apply`, {
-        method: "POST",
-        body: JSON.stringify({ roleName }),
-      });
-      setNotice(`Your request for "${roleName}" has been sent.`);
+      await api(`/projects/${projectId}/apply`, { method: "POST", body: JSON.stringify({ roleName }) });
+      setNotice(`Your request for “${roleName}” has been sent.`);
       await loadProjects();
     } catch (err) {
       setNotice(err.message || "We couldn't send your request.");
@@ -198,166 +168,105 @@ export default function Dashboard() {
   }
 
   const displayName = user?.name || user?.username || "Student";
+  const firstName = displayName.trim().split(/\s+/)[0];
   const createdAt = user?.created_at || user?.createdAt;
 
   return (
-    <main className="min-h-screen bg-[#f8f7f4] text-[#292a26]">
-      <header className="border-b border-[#e5e2da] bg-[#f8f7f4]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <Link to="/" className="text-xl font-semibold tracking-tight text-[#292a26]">
-            friendlies<span className="text-[#a45b4c]">.</span>
+    <main className="min-h-screen bg-[#f5f6f9] text-[#202943]">
+      <header className="sticky top-0 z-20 border-b border-[#e6e8ee] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8 lg:px-10">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#24345f] text-sm font-black tracking-tight text-white">f.</span>
+            <span className="text-[19px] font-bold tracking-[-0.045em] text-[#202943]">friendlies<span className="text-[#e28a68]">.</span></span>
           </Link>
-
-          <nav className="flex items-center gap-4 sm:gap-6">
-            <span className="hidden text-sm text-[#777970] sm:inline">
-              Signed in as <span className="font-medium text-[#42443d]">{displayName}</span>
-            </span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="text-sm font-medium text-[#686a62] transition hover:text-[#a45b4c]"
-            >
-              Log out
-            </button>
+          <nav className="flex items-center gap-3 sm:gap-6">
+            <span className="hidden border-b-2 border-[#5268bd] px-1 py-2 text-sm font-semibold text-[#26365f] sm:inline">Discover</span>
+            <span className="hidden text-sm text-[#8990a0] md:inline">A place to make things together</span>
+            <div className="hidden h-7 w-px bg-[#e8eaf0] sm:block" />
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8edff] text-[11px] font-bold text-[#3c519e]">{initials(displayName)}</span>
+              <span className="hidden max-w-[130px] truncate text-sm font-medium text-[#4e566b] sm:inline">{displayName}</span>
+            </div>
+            <button type="button" onClick={handleLogout} className="rounded-lg border border-[#e5e7ed] px-3 py-2 text-xs font-semibold text-[#697185] transition hover:border-[#cbd2e2] hover:bg-[#f8f9fc] hover:text-[#26365f]">Log out</button>
           </nav>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-5 py-9 sm:px-8 sm:py-12">
-        <section className="grid gap-8 border-b border-[#e5e2da] pb-9 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#a45b4c]">
-              Your workspace
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#292a26] sm:text-4xl">
-              Good to see you, {displayName.split(" ")[0]}.
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-[#71736b] sm:text-base">
-              Explore projects, find a role that suits you and meet people who want to make something together.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {user?.role === "admin" && (
-              <Link
-                to="/projects/new"
-                className="inline-flex min-h-11 items-center justify-center bg-[#a45b4c] px-5 text-sm font-semibold text-white transition hover:bg-[#87483c]"
-              >
-                Post a project <span className="ml-2 text-lg leading-none">+</span>
-              </Link>
-            )}
-            <div className="border border-[#e5e2da] bg-white px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#85867e]">Your account</p>
-              <p className="mt-1 text-sm font-medium capitalize text-[#42443d]">{user?.role || "student"}</p>
+      <div className="mx-auto max-w-[1440px] px-5 pb-12 pt-7 sm:px-8 sm:pt-10 lg:px-10">
+        <section className="relative overflow-hidden rounded-[22px] bg-[#202e55] px-6 py-8 text-white shadow-[0_14px_34px_rgba(31,45,83,0.12)] sm:px-9 sm:py-10 lg:px-12">
+          <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full border-[38px] border-white/[0.045]" />
+          <div className="pointer-events-none absolute bottom-[-76px] right-[22%] h-40 w-40 rounded-full bg-[#e58b69]/15 blur-2xl" />
+          <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_270px] lg:items-end">
+            <div className="max-w-2xl">
+              <h1 className="max-w-[700px] text-[34px] font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[42px] lg:text-[48px]">Good ideas need<br className="hidden sm:block" /> the right people<span className="text-[#f0b875]">.</span></h1>
+              <p className="mt-4 max-w-xl text-sm leading-7 text-[#c4cce0] sm:text-[15px]">Find collaborators, fill the missing roles and turn the project you have been thinking about into something real.</p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <a href="#projects" className="inline-flex h-11 items-center justify-center rounded-lg bg-[#f0b875] px-5 text-sm font-bold text-[#273252] transition hover:bg-[#f6c98e]">Explore projects</a>
+                <Link to="/projects/new" className="inline-flex h-11 items-center justify-center rounded-lg border border-white/25 px-5 text-sm font-semibold text-white transition hover:bg-white/10">Post a project <span className="ml-2 text-lg leading-none">+</span></Link>
+              </div>
+            </div>
+            <div className="relative grid grid-cols-2 gap-3 lg:pb-1">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur-sm">
+                <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#b9c4df]">Projects</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{projects.length}</p>
+                <p className="mt-1 text-[11px] text-[#b9c4df]">Ideas on the board</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur-sm">
+                <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#b9c4df]">Open roles</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{openRoleCount}</p>
+                <p className="mt-1 text-[11px] text-[#b9c4df]">Ways to contribute</p>
+              </div>
+              <div className="col-span-2 flex items-center justify-between rounded-xl bg-[#f0b875] px-4 py-3 text-[#273252]">
+                <div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#665338]">Your requests</p><p className="mt-0.5 text-xl font-bold tabular-nums">{applications.length}</p></div>
+                
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="grid gap-px border border-[#e5e2da] bg-[#e5e2da] sm:grid-cols-3">
-          <div className="bg-white px-5 py-5">
-            <p className="text-xs text-[#85867e]">Projects to explore</p>
-            <p className="mt-2 text-2xl font-semibold tabular-nums">{projects.length}</p>
-          </div>
-          <div className="bg-white px-5 py-5">
-            <p className="text-xs text-[#85867e]">Open roles</p>
-            <p className="mt-2 text-2xl font-semibold tabular-nums">{openRoleCount}</p>
-          </div>
-          <div className="bg-white px-5 py-5">
-            <p className="text-xs text-[#85867e]">Your requests</p>
-            <p className="mt-2 text-2xl font-semibold tabular-nums">{applications.length}</p>
-          </div>
-        </section>
-
-        <section className="mt-10">
-          <div className="flex flex-col justify-between gap-5 border-b border-[#e5e2da] pb-5 sm:flex-row sm:items-end">
+        <section id="projects" className="mt-10 scroll-mt-24">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#a45b4c]">
-                The community board
-              </p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight">Projects looking for people</h2>
-              <p className="mt-2 text-sm text-[#777970]">
-                Find an idea you would like to be part of.
-              </p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#6576b6]">Find your next collaboration</p>
+              <h2 className="mt-2 text-[26px] font-semibold tracking-[-0.04em] text-[#202943] sm:text-[30px]">Projects looking for people</h2>
+              <p className="mt-2 text-sm text-[#7c8495]">Different skills, shared ambition.</p>
             </div>
-
-            <label className="block w-full sm:max-w-xs">
+            <label className="relative block w-full lg:max-w-[360px]">
               <span className="sr-only">Search projects</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search projects or skills"
-                className="h-11 w-full border border-[#dedbd3] bg-white px-4 text-sm text-[#292a26] outline-none transition placeholder:text-[#999a93] focus:border-[#a45b4c]"
-              />
+              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by project, type or skill…" className="h-12 w-full rounded-xl border border-[#e2e5ec] bg-white pl-11 pr-4 text-sm text-[#28334f] shadow-[0_2px_8px_rgba(26,35,58,0.025)] outline-none transition placeholder:text-[#a0a6b2] focus:border-[#9aa8d8] focus:ring-3 focus:ring-[#5268bd]/10" />
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-2 py-5">
-            {[
-              ["all", "All projects"],
-              ["open", "Open roles"],
-              ["mine", "My requests"],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setFilter(value)}
-                className={`px-4 py-2 text-sm transition ${
-                  filter === value
-                    ? "bg-[#292a26] text-white"
-                    : "border border-[#e5e2da] bg-white text-[#686a62] hover:border-[#aaa79e]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {notice && (
-            <p role="status" className="mb-5 border-l-2 border-[#a45b4c] bg-[#f1ebe6] px-4 py-3 text-sm text-[#65443d]">
-              {notice}
-            </p>
-          )}
-
-          {loading ? (
-            <div className="border border-[#e5e2da] bg-white px-5 py-12 text-center text-sm text-[#777970]">
-              Loading projects…
-            </div>
-          ) : error ? (
-            <div className="border border-[#e5e2da] bg-white px-5 py-10 text-center">
-              <p className="text-sm text-[#8a4439]">{error}</p>
-              <button
-                type="button"
-                onClick={loadProjects}
-                className="mt-4 text-sm font-semibold text-[#a45b4c] underline underline-offset-4"
-              >
-                Try again
-              </button>
-            </div>
-          ) : filteredProjects.length ? (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {filteredProjects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  applications={applications}
-                  onApply={handleApply}
-                  applyingId={applyingId}
-                />
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e6ed] pb-4">
+            <div className="flex flex-wrap gap-2">
+              {[["all", "All projects"], ["open", "Open roles"], ["mine", "My requests"]].map(([value, label]) => (
+                <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-lg px-4 py-2.5 text-xs font-semibold transition ${filter === value ? "bg-[#26365f] text-white shadow-sm" : "border border-[#e3e6ed] bg-white text-[#687187] hover:border-[#c5cde0] hover:text-[#26365f]"}`}>{label}</button>
               ))}
             </div>
+            <p className="text-xs font-medium text-[#8a91a1]">{filteredProjects.length} {filteredProjects.length === 1 ? "project" : "projects"} shown</p>
+          </div>
+
+          {notice && <p role="status" className="mt-5 rounded-xl border border-[#d7e9dc] bg-[#eef7f0] px-4 py-3 text-sm text-[#3f7651]">{notice}</p>}
+
+          {loading ? (
+            <div className="mt-6 rounded-2xl border border-[#e4e7ee] bg-white px-5 py-16 text-center text-sm text-[#7c8495]">Loading projects…</div>
+          ) : error ? (
+            <div className="mt-6 rounded-2xl border border-[#f0d7d2] bg-white px-5 py-12 text-center"><p className="text-sm text-[#a24d42]">{error}</p><button type="button" onClick={loadProjects} className="mt-4 rounded-lg bg-[#26365f] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#344878]">Try again</button></div>
+          ) : filteredProjects.length ? (
+            <div className="mt-6 grid gap-5 xl:grid-cols-2">
+              {filteredProjects.map((project, index) => <ProjectCard key={project.id} project={project} applications={applications} onApply={handleApply} applyingId={applyingId} index={index} />)}
+            </div>
           ) : (
-            <div className="border border-[#e5e2da] bg-white px-5 py-12 text-center">
-              <h3 className="font-semibold text-[#292a26]">Nothing to show here yet</h3>
-              <p className="mt-2 text-sm text-[#777970]">
-                Try another search or switch to a different project filter.
-              </p>
+            <div className="mt-6 rounded-2xl border border-dashed border-[#d9deea] bg-white px-5 py-16 text-center">
+              <h3 className="mt-4 text-base font-semibold text-[#263451]">No matching projects</h3>
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#858d9e]">Try a different keyword or switch filters to see more opportunities.</p>
+              <button type="button" onClick={() => { setQuery(""); setFilter("all"); }} className="mt-5 text-xs font-bold text-[#5268bd] underline underline-offset-4">Clear search and filters</button>
             </div>
           )}
         </section>
 
-        <footer className="mt-12 flex flex-col gap-2 border-t border-[#e5e2da] pt-5 text-xs text-[#85867e] sm:flex-row sm:items-center sm:justify-between">
-          <span>Friendlies · A place to make things together</span>
+        <footer className="mt-12 flex flex-col gap-2 border-t border-[#e2e5ec] pt-5 text-xs text-[#9299a8] sm:flex-row sm:items-center sm:justify-between">
+          <span>Friendlies <span className="px-1 text-[#c2c7d1]">/</span> Different skills, shared dreams.</span>
           <span>Member since {formatDate(createdAt)}</span>
         </footer>
       </div>
