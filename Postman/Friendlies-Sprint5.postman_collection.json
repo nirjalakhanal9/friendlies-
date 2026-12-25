@@ -1,0 +1,44 @@
+{
+  "info": {
+    "name": "Friendlies Sprint 5 API",
+    "description": "Authentication, project CRUD, applications, reporting and admin endpoints. Login requests store the session cookie automatically in Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000/api" },
+    { "key": "projectId", "value": "1" },
+    { "key": "userId", "value": "2" },
+    { "key": "reportId", "value": "1" }
+  ],
+  "item": [
+    { "name": "Health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+    { "name": "Authentication", "item": [
+      { "name": "Register user (avatarDataUrl required)", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\n  \"name\": \"Test User\",\n  \"email\": \"test@example.com\",\n  \"password\": \"password123\",\n  \"avatarDataUrl\": \"data:image/png;base64,REPLACE_WITH_IMAGE_BASE64\"\n}"}, "url":"{{baseUrl}}/auth/register" } },
+      { "name": "User login", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\"email\":\"test@example.com\",\"password\":\"password123\"}"}, "url":"{{baseUrl}}/auth/login" } },
+      { "name": "Admin login", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\"email\":\"admin@gmail.com\",\"password\":\"admin123\"}"}, "url":"{{baseUrl}}/auth/login" } },
+      { "name": "Current user", "request": { "method": "GET", "url":"{{baseUrl}}/auth/me" } },
+      { "name": "Update profile", "request": { "method": "PATCH", "header": [{"key":"Content-Type","value":"application/json"}], "body":{"mode":"raw","raw":"{\"name\":\"Updated Name\"}"}, "url":"{{baseUrl}}/auth/profile" } },
+      { "name": "Logout", "request": { "method": "POST", "url":"{{baseUrl}}/auth/logout" } }
+    ]},
+    { "name": "Projects", "item": [
+      { "name": "List projects", "request": {"method":"GET","url":"{{baseUrl}}/projects"} },
+      { "name": "Get project", "request": {"method":"GET","url":"{{baseUrl}}/projects/{{projectId}}"} },
+      { "name": "Create project", "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"title\":\"Demo project\",\"type\":\"Film\",\"description\":\"A short demo project\",\"has\":[\"script\"],\"needs\":[\"Editor\"],\"roles\":[{\"name\":\"Editor\",\"requirements\":\"Basic editing\",\"filledBy\":null}],\"creditAgreement\":true}"},"url":"{{baseUrl}}/projects"} },
+      { "name": "Update own project", "request": {"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"title\":\"Demo project revised\",\"type\":\"Film\",\"description\":\"Updated description\",\"has\":[\"script\"],\"needs\":[\"Editor\"],\"roles\":[{\"name\":\"Editor\",\"requirements\":\"Basic editing\",\"filledBy\":null}],\"creditAgreement\":true}"},"url":"{{baseUrl}}/projects/{{projectId}}"} },
+      { "name": "Apply to project", "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"roleName\":\"Editor\"}"},"url":"{{baseUrl}}/projects/{{projectId}}/apply"} },
+      { "name": "Report project", "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"reason\":\"Inappropriate content\",\"details\":\"Please review this listing.\"}"},"url":"{{baseUrl}}/projects/{{projectId}}/report"} },
+      { "name": "Delete own project", "request": {"method":"DELETE","url":"{{baseUrl}}/projects/{{projectId}}"} }
+    ]},
+    { "name": "Admin only", "item": [
+      {"name":"Overview statistics","request":{"method":"GET","url":"{{baseUrl}}/admin/overview"}},
+      {"name":"List/search users","request":{"method":"GET","url":"{{baseUrl}}/admin/users?q="}},
+      {"name":"Suspend/reactivate user","request":{"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"status\":\"suspended\"}"},"url":"{{baseUrl}}/admin/users/{{userId}}"}},
+      {"name":"Delete user","request":{"method":"DELETE","url":"{{baseUrl}}/admin/users/{{userId}}"}},
+      {"name":"List all projects","request":{"method":"GET","url":"{{baseUrl}}/admin/projects"}},
+      {"name":"Admin update project","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"title\":\"Admin edited project\",\"type\":\"Film\",\"description\":\"Moderated listing\",\"has\":[\"script\"],\"needs\":[\"Editor\"],\"roles\":[{\"name\":\"Editor\",\"requirements\":\"\",\"filledBy\":null}],\"creditAgreement\":true}"},"url":"{{baseUrl}}/admin/projects/{{projectId}}"}},
+      {"name":"Admin delete project","request":{"method":"DELETE","url":"{{baseUrl}}/admin/projects/{{projectId}}"}},
+      {"name":"List reports","request":{"method":"GET","url":"{{baseUrl}}/admin/reports"}},
+      {"name":"Resolve report","request":{"method":"PATCH","url":"{{baseUrl}}/admin/reports/{{reportId}}/resolve"}}
+    ]}
+  ]
+}
