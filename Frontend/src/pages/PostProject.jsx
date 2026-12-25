@@ -1,49 +1,83 @@
-
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/Client";
+
+const projectTypes = ["Music", "Film", "Design", "Writing", "Development", "Photography", "Art", "Other"];
+
+const inputClass = "mt-2 w-full rounded-xl border border-[#dfe3eb] bg-white px-4 py-3 text-sm text-[#263451] outline-none transition placeholder:text-[#a2a8b5] focus:border-[#8294cb] focus:ring-4 focus:ring-[#5268bd]/10";
+const labelClass = "text-sm font-semibold text-[#303b57]";
 
 export default function PostProject() {
   const navigate = useNavigate();
-
   const [form, setForm] = useState({
     title: "",
     type: "",
+    description: "",
     has: "",
     needs: "",
-    roles: "",
+    roles: [{ name: "", requirements: "" }],
+    creditAgreement: false,
   });
-
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleChange(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
+  function updateField(event) {
+    const { name, value, type, checked } = event.target;
+    setForm((current) => ({ ...current, [name]: type === "checkbox" ? checked : value }));
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+  function updateRole(index, field, value) {
+    setForm((current) => ({
+      ...current,
+      roles: current.roles.map((role, roleIndex) =>
+        roleIndex === index ? { ...role, [field]: value } : role
+      ),
+    }));
+  }
+
+  function addRole() {
+    setForm((current) => ({ ...current, roles: [...current.roles, { name: "", requirements: "" }] }));
+  }
+
+  function removeRole(index) {
+    setForm((current) => ({
+      ...current,
+      roles: current.roles.filter((_, roleIndex) => roleIndex !== index),
+    }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
     setError("");
 
     const roles = form.roles
-      .split(",")
-      .map((name) => name.trim())
-      .filter(Boolean)
-      .map((name) => ({
-        name,
+      .map((role) => ({
+        name: role.name.trim(),
+        requirements: role.requirements.trim(),
         filledBy: null,
-      }));
+      }))
+      .filter((role) => role.name);
 
     const project = {
       title: form.title.trim(),
       type: form.type.trim(),
+      description: form.description.trim(),
       has: form.has.split(",").map((item) => item.trim()).filter(Boolean),
       needs: form.needs.split(",").map((item) => item.trim()).filter(Boolean),
       roles,
+      creditAgreement: form.creditAgreement,
     };
 
-    if (!project.title || !project.type || roles.length === 0) {
-      setError("Please enter a title, project type and at least one role.");
+    if (!project.title || !project.type || !project.description) {
+      setError("Please complete the project title, type and description.");
+      return;
+    }
+    if (!roles.length) {
+      setError("Add at least one role you need help with.");
+      return;
+    }
+    if (!project.creditAgreement) {
+      setError("Please confirm the credit agreement before publishing.");
       return;
     }
 
