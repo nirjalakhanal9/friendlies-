@@ -18,6 +18,8 @@ export default function Register() {
   });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
+  const [avatarDataUrl, setAvatarDataUrl] = useState("");
+  const [avatarName, setAvatarName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -27,6 +29,7 @@ export default function Register() {
     setServerError("");
     const nextErrors = validateRegister(form);
     setErrors(nextErrors);
+    if (!avatarDataUrl) { setServerError("Please upload a profile picture to create your account."); return; }
     if (Object.keys(nextErrors).length > 0) return;
     setSubmitting(true);
     try {
@@ -34,6 +37,7 @@ export default function Register() {
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
+        avatarDataUrl,
       });
       navigate("/login", { state: { registered: true } });
     } catch (error) {
@@ -78,6 +82,14 @@ export default function Register() {
           onChange={handleChange}
           error={errors.email}
         />
+        <div className="rounded-xl border border-[#e6e4df] bg-[#fafaf8] p-4">
+          <label htmlFor="profile-picture" className="block text-sm font-semibold text-[#343a35]">Profile picture <span className="text-[#a45b4c]">Required</span></label>
+          <p className="mt-1 text-xs text-[#858b83]">Use a clear JPG, PNG or WebP image (maximum 3 MB).</p>
+          <div className="mt-3 flex items-center gap-3">
+            {avatarDataUrl ? <img src={avatarDataUrl} alt="Profile preview" className="h-14 w-14 rounded-full object-cover"/> : <div className="grid h-14 w-14 place-items-center rounded-full bg-[#e9ece6] text-xl text-[#718073]">＋</div>}
+            <div className="min-w-0 flex-1"><input id="profile-picture" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event)=>{const file=event.target.files?.[0];if(!file)return;if(file.size>3*1024*1024){setServerError("Choose an image smaller than 3 MB.");event.target.value="";return;}setAvatarName(file.name);const reader=new FileReader();reader.onload=()=>setAvatarDataUrl(String(reader.result));reader.readAsDataURL(file);}} className="block w-full text-xs text-[#687168] file:mr-3 file:rounded-lg file:border-0 file:bg-[#e9ece6] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#425448]"/><p className="mt-1 truncate text-xs text-[#92938b]">{avatarName || "No image selected"}</p></div>
+          </div>
+        </div>
         <PasswordInput
           id="password"
           name="password"

@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams, useParams } from "react-router-dom";
 import { api } from "../api/Client";
+import { useAuth } from "../hooks/useAuth.js";
 
 const projectTypes = ["Music", "Film", "Design", "Writing", "Development", "Photography", "Art", "Other"];
 
@@ -9,6 +10,11 @@ const labelClass = "text-sm font-semibold text-[#303b57]";
 
 export default function PostProject() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const returnPath = user?.role === "admin" ? "/admin/dashboard" : "/dashboard";
+  const [searchParams] = useSearchParams();
+  const { id: routeEditId } = useParams();
+  const editId = searchParams.get("edit") || routeEditId;
   const [form, setForm] = useState({
     title: "",
     type: "",
@@ -20,6 +26,12 @@ export default function PostProject() {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadingProject, setLoadingProject] = useState(Boolean(editId));
+
+  useEffect(() => {
+    if (!editId) return;
+    api(`/projects/${editId}`).then(({project}) => setForm({ title:project.title||"", type:project.type||"", description:project.description||"", has:(project.has||[]).join(", "), needs:(project.needs||[]).join(", "), roles:(project.roles||[]).map(({name,requirements,filledBy})=>({name,requirements:requirements||"",filledBy:filledBy??null})), creditAgreement:Boolean(project.credit_agreement) })).catch(error=>setError(error.message)).finally(()=>setLoadingProject(false));
+  }, [editId]);
 
   function updateField(event) {
     const { name, value, type, checked } = event.target;
@@ -54,7 +66,7 @@ export default function PostProject() {
       .map((role) => ({
         name: role.name.trim(),
         requirements: role.requirements.trim(),
-        filledBy: null,
+        filledBy: role.filledBy ?? null,
       }))
       .filter((role) => role.name);
 
@@ -83,11 +95,11 @@ export default function PostProject() {
 
     try {
       setLoading(true);
-      await api("/projects", {
-        method: "POST",
+      await api(editId ? `/projects/${editId}` : "/projects", {
+        method: editId ? "PUT" : "POST",
         body: JSON.stringify(project),
       });
-      navigate("/dashboard", { state: { message: "Your project has been published." } });
+      navigate(returnPath, { state: { message: editId ? "Your project has been updated." : "Your project has been published." } });
     } catch (err) {
       setError(err.message || "We could not publish your project. Please try again.");
     } finally {
@@ -98,20 +110,20 @@ export default function PostProject() {
   return (
     <main className="min-h-screen bg-[#f5f6f9] px-4 py-8 text-[#202943] sm:px-6 sm:py-12">
       <div className="mx-auto max-w-3xl">
-        <Link to="/dashboard" className="inline-flex items-center text-sm font-semibold text-[#5268a8] transition hover:text-[#26365f]">
+        <Link to={returnPath} className="inline-flex items-center text-sm font-semibold text-[#5268a8] transition hover:text-[#26365f]">
           Back to dashboard
         </Link>
 
         <section className="mt-6 overflow-hidden rounded-[22px] border border-[#e6e8ee] bg-white shadow-[0_12px_34px_rgba(31,45,83,0.06)]">
           <div className="bg-[#202e55] px-6 py-8 text-white sm:px-9 sm:py-9">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#f0b875]">Start something together</p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">Post a project</h1>
+            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">{editId ? "Edit your project" : "Post a project"}</h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-[#c4cce0]">
               Tell the community what you are making, what you can bring and which collaborators would help you move forward.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-8 px-6 py-7 sm:px-9 sm:py-9">
+          {loadingProject ? <div className="p-10 text-center text-sm text-[#8790a2]">Loading project details…</div> : <form onSubmit={handleSubmit} className="space-y-8 px-6 py-7 sm:px-9 sm:py-9">
             {error && (
               <div role="alert" className="rounded-xl border border-[#f0d7d2] bg-[#fff5f2] px-4 py-3 text-sm text-[#a24d42]">
                 {error}
@@ -204,12 +216,12 @@ export default function PostProject() {
             </section>
 
             <div className="flex flex-col-reverse gap-3 border-t border-[#edf0f4] pt-6 sm:flex-row sm:justify-end">
-              <Link to="/dashboard" className="inline-flex h-12 items-center justify-center rounded-xl border border-[#e0e4ec] px-6 text-sm font-semibold text-[#687187] transition hover:bg-[#f8f9fc]">Cancel</Link>
+              <Link to={returnPath} className="inline-flex h-12 items-center justify-center rounded-xl border border-[#e0e4ec] px-6 text-sm font-semibold text-[#687187] transition hover:bg-[#f8f9fc]">Cancel</Link>
               <button type="submit" disabled={loading} className="inline-flex h-12 items-center justify-center rounded-xl bg-[#26365f] px-7 text-sm font-bold text-white shadow-sm transition hover:bg-[#344878] disabled:cursor-not-allowed disabled:opacity-60">
-                {loading ? "Publishing project..." : "Publish project"}
+                {loading ? "Saving project..." : editId ? "Save changes" : "Publish project"}
               </button>
             </div>
-          </form>
+          </form>}
         </section>
       </div>
     </main>

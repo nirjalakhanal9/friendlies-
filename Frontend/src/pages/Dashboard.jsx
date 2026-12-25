@@ -14,7 +14,7 @@ const getRoles = (project) => Array.isArray(project.roles) ? project.roles : [];
 const getSkills = (value) => Array.isArray(value) ? value : [];
 const initials = (name = "Student") => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
-function ProjectCard({ project, applications, onApply, applyingId, index }) {
+function ProjectCard({ project, applications, onApply, onDelete, onReport, applyingId, index, isOwner }) {
   const roles = getRoles(project);
   const filled = roles.filter((role) => role.filledBy).length;
   const openRoles = roles.filter((role) => !role.filledBy);
@@ -42,6 +42,7 @@ function ProjectCard({ project, applications, onApply, applyingId, index }) {
         </span>
       </div>
 
+      <div className="mt-3 flex flex-wrap gap-2">{isOwner && <><Link to={`/projects/new?edit=${project.id}`} className="rounded-lg border border-[#dfe3eb] px-3 py-1.5 text-[11px] font-semibold text-[#4359a7] hover:bg-[#f6f7fa]">Edit project</Link><button type="button" onClick={()=>onDelete(project.id,project.title)} className="rounded-lg border border-[#f0d7d2] px-3 py-1.5 text-[11px] font-semibold text-[#a45b4c] hover:bg-[#fff5f2]">Delete</button></> }<button type="button" onClick={()=>onReport(project.id,project.title)} className="rounded-lg border border-[#e8e8e3] px-3 py-1.5 text-[11px] font-semibold text-[#85877f] hover:bg-[#f7f7f4]">Report</button></div>
       <div className="mt-4">
         <h3 className="text-[19px] font-semibold leading-snug tracking-[-0.025em] text-[#19233d]">{project.title}</h3>
         <p className="mt-2 line-clamp-2 min-h-[42px] text-[13px] leading-[1.65] text-[#72798a]">
@@ -106,7 +107,7 @@ function ProjectCard({ project, applications, onApply, applyingId, index }) {
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, setUser } = useAuth();
   const [projects, setProjects] = useState([]);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -162,6 +163,20 @@ export default function Dashboard() {
     }
   }
 
+  async function handleReportProject(projectId, title) {
+    const reason = window.prompt(`Why are you reporting “${title}”? (e.g. Spam, inappropriate content, misleading listing)`);
+    if (!reason?.trim()) return;
+    const details = window.prompt("Add details for the moderation team (optional).") || "";
+    try { await api(`/projects/${projectId}/report`, { method: "POST", body: JSON.stringify({ reason: reason.trim(), details }) }); setNotice("Thanks. Your report has been sent to the moderation team."); }
+    catch (err) { setNotice(err.message || "Unable to submit your report."); }
+  }
+
+  async function handleDeleteProject(projectId, title) {
+    if (!window.confirm(`Delete “${title}”? This cannot be undone.`)) return;
+    try { await api(`/projects/${projectId}`, { method: "DELETE" }); await loadProjects(); }
+    catch (err) { setNotice(err.message || "Unable to delete this project."); }
+  }
+
   async function handleLogout() {
     await logout();
     navigate("/");
@@ -183,10 +198,11 @@ export default function Dashboard() {
             <span className="hidden border-b-2 border-[#5268bd] px-1 py-2 text-sm font-semibold text-[#26365f] sm:inline">Discover</span>
             <span className="hidden text-sm text-[#8990a0] md:inline">A place to make things together</span>
             <div className="hidden h-7 w-px bg-[#e8eaf0] sm:block" />
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8edff] text-[11px] font-bold text-[#3c519e]">{initials(displayName)}</span>
+            <label className="group flex cursor-pointer items-center gap-2.5" title="Change profile picture">
+              {user?.avatar_url ? <img src={`${(import.meta.env.VITE_API_URL || "http://localhost:8000/api").replace(/\/api\/?$/, "")}${user.avatar_url}`} alt="Profile" className="h-8 w-8 rounded-full object-cover"/> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8edff] text-[11px] font-bold text-[#3c519e]">{initials(displayName)}</span>}
               <span className="hidden max-w-[130px] truncate text-sm font-medium text-[#4e566b] sm:inline">{displayName}</span>
-            </div>
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={async(event)=>{const file=event.target.files?.[0];if(!file)return;if(file.size>3*1024*1024){setNotice("Choose an image smaller than 3 MB.");return;}const reader=new FileReader();reader.onload=async()=>{try{const data=await api("/auth/profile",{method:"PATCH",body:JSON.stringify({avatarDataUrl:String(reader.result)})});setUser(data.user);setNotice("Profile picture updated.");}catch(error){setNotice(error.message);}};reader.readAsDataURL(file);}}/>
+            </label>
             <button type="button" onClick={handleLogout} className="rounded-lg border border-[#e5e7ed] px-3 py-2 text-xs font-semibold text-[#697185] transition hover:border-[#cbd2e2] hover:bg-[#f8f9fc] hover:text-[#26365f]">Log out</button>
           </nav>
         </div>
@@ -254,7 +270,7 @@ export default function Dashboard() {
             <div className="mt-6 rounded-2xl border border-[#f0d7d2] bg-white px-5 py-12 text-center"><p className="text-sm text-[#a24d42]">{error}</p><button type="button" onClick={loadProjects} className="mt-4 rounded-lg bg-[#26365f] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#344878]">Try again</button></div>
           ) : filteredProjects.length ? (
             <div className="mt-6 grid gap-5 xl:grid-cols-2">
-              {filteredProjects.map((project, index) => <ProjectCard key={project.id} project={project} applications={applications} onApply={handleApply} applyingId={applyingId} index={index} />)}
+              {filteredProjects.map((project, index) => <ProjectCard key={project.id} project={project} applications={applications} onApply={handleApply} onDelete={handleDeleteProject} onReport={handleReportProject} applyingId={applyingId} index={index} isOwner={Number(project.owner_id) === Number(user?.id)} />)}
             </div>
           ) : (
             <div className="mt-6 rounded-2xl border border-dashed border-[#d9deea] bg-white px-5 py-16 text-center">
