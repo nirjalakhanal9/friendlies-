@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import path from "node:path";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 
@@ -8,8 +9,8 @@ import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
 
 import authRoutes from "./src/routes/authRoutes.js";
-import studentRoutes from "./src/routes/studentRoutes.js";
 import projectRoutes from "./src/routes/projectRoutes.js";
+import adminRoutes from "./src/routes/adminRoutes.js";
 
 import { initDb } from "./src/config/initDb.js";
 
@@ -24,7 +25,8 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "5mb" }));
+app.use("/uploads", express.static(path.resolve("uploads")));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(logger);
@@ -39,8 +41,8 @@ app.get("/api/health", (req, res) => {
 
 // API routes
 app.use("/api/auth", authRoutes);
-app.use("/api/students", studentRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Error handling
 app.use(notFound);
