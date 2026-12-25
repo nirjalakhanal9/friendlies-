@@ -26,6 +26,10 @@ export async function requireAuth(req, res, next) {
       return next(new AppError('User account not found', 401));
     }
 
+    if (user.status === 'suspended') {
+      return next(new AppError('This account has been suspended. Contact Friendlies support.', 403));
+    }
+
     req.user = user;
     req.userId = user.id;
 
@@ -36,3 +40,7 @@ export async function requireAuth(req, res, next) {
 }
 
 export const protect = requireAuth;
+export function requireAdmin(req, res, next) {
+  if (req.user?.role !== 'admin') return next(new AppError('Access denied. Admin permission required.', 403));
+  return next();
+}
