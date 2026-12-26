@@ -11,6 +11,7 @@ import { errorHandler } from "./src/middleware/errorHandler.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import projectRoutes from "./src/routes/projectRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
+import profileRoutes from "./src/routes/profileRoutes.js";
 
 import { initDb } from "./src/config/initDb.js";
 
@@ -43,6 +44,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/profile", profileRoutes);
 
 // Error handling
 app.use(notFound);
