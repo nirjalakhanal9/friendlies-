@@ -3,6 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/Client";
 import { useAuth } from "../hooks/useAuth";
 
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:8000/api").replace(/\/api\/?$/, "");
+const imageSource = (path) => !path ? "" : path.startsWith("http") ? path : `${API_ORIGIN}${path}`;
+
 const formatDate = (value) => {
   if (!value) return "Recently joined";
   const date = new Date(value);
@@ -19,9 +22,7 @@ function ProjectCard({ project, applications, onApply, onDelete, onReport, apply
   const filled = roles.filter((role) => role.filledBy).length;
   const openRoles = roles.filter((role) => !role.filledBy);
   const progress = roles.length ? Math.round((filled / roles.length) * 100) : 0;
-  const appliedNames = applications
-    .filter((item) => Number(item.project_id) === Number(project.id))
-    .map((item) => item.role_name);
+  const appliedNames = applications.filter((item) => Number(item.project_id) === Number(project.id)).map((item) => item.role_name);
   const covered = getSkills(project.has);
   const needed = getSkills(project.needs);
   const palette = [
@@ -32,74 +33,72 @@ function ProjectCard({ project, applications, onApply, onDelete, onReport, apply
   ][index % 4];
 
   return (
-    <article className="group flex h-full flex-col rounded-[18px] border border-[#e6e4df] bg-white p-5 shadow-[0_2px_10px_rgba(26,35,58,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-[#cbd3ed] hover:shadow-[0_12px_30px_rgba(26,35,58,0.08)] sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <span className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide ${palette.tag}`}>
-          {project.type || "Creative project"}
-        </span>
-        <span className="rounded-full bg-[#f4f5f7] px-3 py-1 text-[11px] font-medium text-[#586174]">
-          {openRoles.length ? `${openRoles.length} ${openRoles.length === 1 ? "role" : "roles"} open` : "Team complete"}
-        </span>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">{isOwner && <><Link to={`/projects/new?edit=${project.id}`} className="rounded-lg border border-[#dfe3eb] px-3 py-1.5 text-[11px] font-semibold text-[#4359a7] hover:bg-[#f6f7fa]">Edit project</Link><button type="button" onClick={()=>onDelete(project.id,project.title)} className="rounded-lg border border-[#f0d7d2] px-3 py-1.5 text-[11px] font-semibold text-[#a45b4c] hover:bg-[#fff5f2]">Delete</button></> }<button type="button" onClick={()=>onReport(project.id,project.title)} className="rounded-lg border border-[#e8e8e3] px-3 py-1.5 text-[11px] font-semibold text-[#85877f] hover:bg-[#f7f7f4]">Report</button></div>
-      <div className="mt-4">
-        <h3 className="text-[19px] font-semibold leading-snug tracking-[-0.025em] text-[#19233d]">{project.title}</h3>
-        <p className="mt-2 line-clamp-2 min-h-[42px] text-[13px] leading-[1.65] text-[#72798a]">
-          {project.description || "A student idea looking for the right people to bring it to life."}
-        </p>
-      </div>
-
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <div className="rounded-xl bg-[#f6f7fa] p-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8b91a0]">Bringing</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {covered.length ? covered.slice(0, 3).map((skill) => (
-              <span key={skill} className="rounded-md bg-white px-2 py-1 text-[11px] font-medium text-[#566078]">{skill}</span>
-            )) : <span className="text-xs text-[#9298a5]">Not listed</span>}
-            {covered.length > 3 && <span className="px-1 py-1 text-[11px] text-[#7c8495]">+{covered.length - 3}</span>}
-          </div>
+    <article className="group flex h-full flex-col overflow-hidden rounded-[18px] border border-[#e6e4df] bg-white shadow-[0_2px_10px_rgba(26,35,58,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-[#cbd3ed] hover:shadow-[0_12px_30px_rgba(26,35,58,0.08)]">
+      {project.image_url && (
+        <div className="h-48 w-full overflow-hidden bg-[#f0f2f6]">
+          <img src={imageSource(project.image_url)} alt={`${project.title} cover`} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
         </div>
-        <div className="rounded-xl bg-[#fff8ed] p-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#aa8751]">Looking for</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {(needed.length ? needed : openRoles.map((role) => role.name)).slice(0, 3).map((skill) => (
-              <span key={skill} className="rounded-md bg-white px-2 py-1 text-[11px] font-medium text-[#806a48]">{skill}</span>
-            ))}
-            {!needed.length && !openRoles.length && <span className="text-xs text-[#a08e72]">All set</span>}
-          </div>
+      )}
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <span className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide ${palette.tag}`}>{project.type || "Creative project"}</span>
+          <span className="rounded-full bg-[#f4f5f7] px-3 py-1 text-[11px] font-medium text-[#586174]">{openRoles.length ? `${openRoles.length} ${openRoles.length === 1 ? "role" : "roles"} open` : "Team complete"}</span>
         </div>
-      </div>
 
-      <div className="mt-5 border-t border-[#eef0f3] pt-4">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold text-[#4f586d]">Team progress</span>
-          <span className="text-xs font-semibold tabular-nums text-[#263451]">{progress}% <span className="font-normal text-[#8b91a0]">· {filled}/{roles.length} roles</span></span>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {isOwner && <>
+            <Link to={`/projects/new?edit=${project.id}`} className="rounded-lg border border-[#dfe3eb] px-3 py-1.5 text-[11px] font-semibold text-[#4359a7] hover:bg-[#f6f7fa]">Edit project</Link>
+            <button type="button" onClick={() => onDelete(project.id, project.title)} className="rounded-lg border border-[#f0d7d2] px-3 py-1.5 text-[11px] font-semibold text-[#a45b4c] hover:bg-[#fff5f2]">Delete</button>
+          </>}
+          <button type="button" onClick={() => onReport(project.id, project.title)} className="rounded-lg border border-[#e8e8e3] px-3 py-1.5 text-[11px] font-semibold text-[#85877f] hover:bg-[#f7f7f4]">Report</button>
         </div>
-        <div className="mt-2 h-[6px] overflow-hidden rounded-full bg-[#edf0f5]">
-          <div className={`h-full rounded-full transition-all ${palette.bar}`} style={{ width: `${progress}%` }} />
-        </div>
-      </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        {roles.length ? roles.map((role) => {
-          const alreadyApplied = appliedNames.includes(role.name);
-          return (
-            <div key={role.name} className="flex min-h-9 items-center gap-2 rounded-lg border border-[#e8eaf0] bg-white px-3 py-1.5">
-              <span className={`h-1.5 w-1.5 rounded-full ${role.filledBy ? "bg-[#5a9b72]" : palette.dot}`} />
-              <span className="text-xs font-medium text-[#4e5669]">{role.name}</span>
-              {role.filledBy ? (
-                <span className="text-[10px] font-semibold text-[#548364]">Filled</span>
-              ) : alreadyApplied ? (
-                <span className="text-[10px] font-semibold text-[#a35b47]">Requested</span>
-              ) : (
-                <button type="button" onClick={() => onApply(project.id, role.name)} disabled={applyingId === `${project.id}:${role.name}`} className="text-[10px] font-bold text-[#4359a7] underline decoration-[#b7c1e8] underline-offset-2 transition hover:text-[#263c8c] disabled:opacity-50">
-                  {applyingId === `${project.id}:${role.name}` ? "Sending…" : "Ask to join"}
-                </button>
-              )}
+        <div className="mt-4">
+          <h3 className="text-[19px] font-semibold leading-snug tracking-[-0.025em] text-[#19233d]">{project.title}</h3>
+          <p className="mt-2 line-clamp-2 min-h-[42px] text-[13px] leading-[1.65] text-[#72798a]">{project.description || "A student idea looking for the right people to bring it to life."}</p>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className="rounded-xl bg-[#f6f7fa] p-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8b91a0]">Bringing</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {covered.length ? covered.slice(0, 3).map((skill) => <span key={skill} className="rounded-md bg-white px-2 py-1 text-[11px] font-medium text-[#566078]">{skill}</span>) : <span className="text-xs text-[#9298a5]">Not listed</span>}
+              {covered.length > 3 && <span className="px-1 py-1 text-[11px] text-[#7c8495]">+{covered.length - 3}</span>}
             </div>
-          );
-        }) : <span className="text-xs text-[#9298a5]">Roles have not been added yet.</span>}
+          </div>
+          <div className="rounded-xl bg-[#fff8ed] p-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#aa8751]">Looking for</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {(needed.length ? needed : openRoles.map((role) => role.name)).slice(0, 3).map((skill) => <span key={skill} className="rounded-md bg-white px-2 py-1 text-[11px] font-medium text-[#806a48]">{skill}</span>)}
+              {!needed.length && !openRoles.length && <span className="text-xs text-[#a08e72]">All set</span>}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 border-t border-[#eef0f3] pt-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-[#4f586d]">Team progress</span>
+            <span className="text-xs font-semibold tabular-nums text-[#263451]">{progress}% <span className="font-normal text-[#8b91a0]">· {filled}/{roles.length} roles</span></span>
+          </div>
+          <div className="mt-2 h-[6px] overflow-hidden rounded-full bg-[#edf0f5]"><div className={`h-full rounded-full transition-all ${palette.bar}`} style={{ width: `${progress}%` }} /></div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          {roles.length ? roles.map((role) => {
+            const alreadyApplied = appliedNames.includes(role.name);
+            return (
+              <div key={role.name} className="flex min-h-9 items-center gap-2 rounded-lg border border-[#e8eaf0] bg-white px-3 py-1.5">
+                <span className={`h-1.5 w-1.5 rounded-full ${role.filledBy ? "bg-[#5a9b72]" : palette.dot}`} />
+                <span className="text-xs font-medium text-[#4e5669]">{role.name}</span>
+                {role.filledBy ? <span className="text-[10px] font-semibold text-[#548364]">Filled</span> : alreadyApplied ? <span className="text-[10px] font-semibold text-[#a35b47]">Requested</span> : (
+                  <button type="button" onClick={() => onApply(project.id, role.name)} disabled={applyingId === `${project.id}:${role.name}`} className="text-[10px] font-bold text-[#4359a7] underline decoration-[#b7c1e8] underline-offset-2 transition hover:text-[#263c8c] disabled:opacity-50">
+                    {applyingId === `${project.id}:${role.name}` ? "Sending…" : "Ask to join"}
+                  </button>
+                )}
+              </div>
+            );
+          }) : <span className="text-xs text-[#9298a5]">Roles have not been added yet.</span>}
+        </div>
       </div>
     </article>
   );
@@ -107,7 +106,7 @@ function ProjectCard({ project, applications, onApply, onDelete, onReport, apply
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, logout, setUser } = useAuth();
+  const { user, logout } = useAuth();
   const [projects, setProjects] = useState([]);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -167,8 +166,12 @@ export default function Dashboard() {
     const reason = window.prompt(`Why are you reporting “${title}”? (e.g. Spam, inappropriate content, misleading listing)`);
     if (!reason?.trim()) return;
     const details = window.prompt("Add details for the moderation team (optional).") || "";
-    try { await api(`/projects/${projectId}/report`, { method: "POST", body: JSON.stringify({ reason: reason.trim(), details }) }); setNotice("Thanks. Your report has been sent to the moderation team."); }
-    catch (err) { setNotice(err.message || "Unable to submit your report."); }
+    try {
+      await api(`/projects/${projectId}/report`, { method: "POST", body: JSON.stringify({ reason: reason.trim(), details }) });
+      setNotice("Thanks. Your report has been sent to the moderation team.");
+    } catch (err) {
+      setNotice(err.message || "Unable to submit your report.");
+    }
   }
 
   async function handleDeleteProject(projectId, title) {
@@ -198,11 +201,11 @@ export default function Dashboard() {
             <span className="hidden border-b-2 border-[#5268bd] px-1 py-2 text-sm font-semibold text-[#26365f] sm:inline">Discover</span>
             <span className="hidden text-sm text-[#8990a0] md:inline">A place to make things together</span>
             <div className="hidden h-7 w-px bg-[#e8eaf0] sm:block" />
-            <label className="group flex cursor-pointer items-center gap-2.5" title="Change profile picture">
-              {user?.avatar_url ? <img src={`${(import.meta.env.VITE_API_URL || "http://localhost:8000/api").replace(/\/api\/?$/, "")}${user.avatar_url}`} alt="Profile" className="h-8 w-8 rounded-full object-cover"/> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8edff] text-[11px] font-bold text-[#3c519e]">{initials(displayName)}</span>}
+            <Link to="/profile" className="group flex items-center gap-2.5 rounded-lg px-2 py-1 transition hover:bg-[#f4f5f8]" title="Manage profile">
+              {user?.avatar_url ? <img src={imageSource(user.avatar_url)} alt="Profile" className="h-8 w-8 rounded-full object-cover" /> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8edff] text-[11px] font-bold text-[#3c519e]">{initials(displayName)}</span>}
               <span className="hidden max-w-[130px] truncate text-sm font-medium text-[#4e566b] sm:inline">{displayName}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={async(event)=>{const file=event.target.files?.[0];if(!file)return;if(file.size>3*1024*1024){setNotice("Choose an image smaller than 3 MB.");return;}const reader=new FileReader();reader.onload=async()=>{try{const data=await api("/auth/profile",{method:"PATCH",body:JSON.stringify({avatarDataUrl:String(reader.result)})});setUser(data.user);setNotice("Profile picture updated.");}catch(error){setNotice(error.message);}};reader.readAsDataURL(file);}}/>
-            </label>
+              <span className="text-xs font-semibold text-[#5268bd]">Profile</span>
+            </Link>
             <button type="button" onClick={handleLogout} className="rounded-lg border border-[#e5e7ed] px-3 py-2 text-xs font-semibold text-[#697185] transition hover:border-[#cbd2e2] hover:bg-[#f8f9fc] hover:text-[#26365f]">Log out</button>
           </nav>
         </div>
@@ -222,48 +225,25 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="relative grid grid-cols-2 gap-3 lg:pb-1">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur-sm">
-                <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#b9c4df]">Projects</p>
-                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{projects.length}</p>
-                <p className="mt-1 text-[11px] text-[#b9c4df]">Ideas on the board</p>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur-sm">
-                <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#b9c4df]">Open roles</p>
-                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{openRoleCount}</p>
-                <p className="mt-1 text-[11px] text-[#b9c4df]">Ways to contribute</p>
-              </div>
-              <div className="col-span-2 flex items-center justify-between rounded-xl bg-[#f0b875] px-4 py-3 text-[#273252]">
-                <div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#665338]">Your requests</p><p className="mt-0.5 text-xl font-bold tabular-nums">{applications.length}</p></div>
-                
-              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur-sm"><p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#b9c4df]">Projects</p><p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{projects.length}</p><p className="mt-1 text-[11px] text-[#b9c4df]">Ideas on the board</p></div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.08] p-4 backdrop-blur-sm"><p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#b9c4df]">Open roles</p><p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{openRoleCount}</p><p className="mt-1 text-[11px] text-[#b9c4df]">Ways to contribute</p></div>
+              <div className="col-span-2 flex items-center justify-between rounded-xl bg-[#f0b875] px-4 py-3 text-[#273252]"><div><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#665338]">Your requests</p><p className="mt-0.5 text-xl font-bold tabular-nums">{applications.length}</p></div></div>
             </div>
           </div>
         </section>
 
         <section id="projects" className="mt-10 scroll-mt-24">
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#6576b6]">Find your next collaboration</p>
-              <h2 className="mt-2 text-[26px] font-semibold tracking-[-0.04em] text-[#202943] sm:text-[30px]">Projects looking for people</h2>
-              <p className="mt-2 text-sm text-[#7c8495]">Different skills, shared ambition.</p>
-            </div>
-            <label className="relative block w-full lg:max-w-[360px]">
-              <span className="sr-only">Search projects</span>
-              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by project, type or skill…" className="h-12 w-full rounded-xl border border-[#e2e5ec] bg-white pl-11 pr-4 text-sm text-[#28334f] shadow-[0_2px_8px_rgba(26,35,58,0.025)] outline-none transition placeholder:text-[#a0a6b2] focus:border-[#9aa8d8] focus:ring-3 focus:ring-[#5268bd]/10" />
-            </label>
+            <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#6576b6]">Find your next collaboration</p><h2 className="mt-2 text-[26px] font-semibold tracking-[-0.04em] text-[#202943] sm:text-[30px]">Projects looking for people</h2><p className="mt-2 text-sm text-[#7c8495]">Different skills, shared ambition.</p></div>
+            <label className="relative block w-full lg:max-w-[360px]"><span className="sr-only">Search projects</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by project, type or skill…" className="h-12 w-full rounded-xl border border-[#e2e5ec] bg-white pl-11 pr-4 text-sm text-[#28334f] shadow-[0_2px_8px_rgba(26,35,58,0.025)] outline-none transition placeholder:text-[#a0a6b2] focus:border-[#9aa8d8] focus:ring-3 focus:ring-[#5268bd]/10" /></label>
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e3e6ed] pb-4">
-            <div className="flex flex-wrap gap-2">
-              {[["all", "All projects"], ["open", "Open roles"], ["mine", "My requests"]].map(([value, label]) => (
-                <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-lg px-4 py-2.5 text-xs font-semibold transition ${filter === value ? "bg-[#26365f] text-white shadow-sm" : "border border-[#e3e6ed] bg-white text-[#687187] hover:border-[#c5cde0] hover:text-[#26365f]"}`}>{label}</button>
-              ))}
-            </div>
+            <div className="flex flex-wrap gap-2">{[["all", "All projects"], ["open", "Open roles"], ["mine", "My requests"]].map(([value, label]) => <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-lg px-4 py-2.5 text-xs font-semibold transition ${filter === value ? "bg-[#26365f] text-white shadow-sm" : "border border-[#e3e6ed] bg-white text-[#687187] hover:border-[#c5cde0] hover:text-[#26365f]"}`}>{label}</button>)}</div>
             <p className="text-xs font-medium text-[#8a91a1]">{filteredProjects.length} {filteredProjects.length === 1 ? "project" : "projects"} shown</p>
           </div>
 
           {notice && <p role="status" className="mt-5 rounded-xl border border-[#d7e9dc] bg-[#eef7f0] px-4 py-3 text-sm text-[#3f7651]">{notice}</p>}
-
           {loading ? (
             <div className="mt-6 rounded-2xl border border-[#e4e7ee] bg-white px-5 py-16 text-center text-sm text-[#7c8495]">Loading projects…</div>
           ) : error ? (
@@ -273,11 +253,7 @@ export default function Dashboard() {
               {filteredProjects.map((project, index) => <ProjectCard key={project.id} project={project} applications={applications} onApply={handleApply} onDelete={handleDeleteProject} onReport={handleReportProject} applyingId={applyingId} index={index} isOwner={Number(project.owner_id) === Number(user?.id)} />)}
             </div>
           ) : (
-            <div className="mt-6 rounded-2xl border border-dashed border-[#d9deea] bg-white px-5 py-16 text-center">
-              <h3 className="mt-4 text-base font-semibold text-[#263451]">No matching projects</h3>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#858d9e]">Try a different keyword or switch filters to see more opportunities.</p>
-              <button type="button" onClick={() => { setQuery(""); setFilter("all"); }} className="mt-5 text-xs font-bold text-[#5268bd] underline underline-offset-4">Clear search and filters</button>
-            </div>
+            <div className="mt-6 rounded-2xl border border-dashed border-[#d9deea] bg-white px-5 py-16 text-center"><h3 className="mt-4 text-base font-semibold text-[#263451]">No matching projects</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#858d9e]">Try a different keyword or switch filters to see more opportunities.</p><button type="button" onClick={() => { setQuery(""); setFilter("all"); }} className="mt-5 text-xs font-bold text-[#5268bd] underline underline-offset-4">Clear search and filters</button></div>
           )}
         </section>
 
