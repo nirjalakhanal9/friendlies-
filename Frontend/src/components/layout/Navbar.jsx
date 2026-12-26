@@ -57,6 +57,7 @@ export default function Navbar() {
           {user ? (
             <>
               <span className="text-sm text-[#777970]">{user.name}</span>
+              <Button as={Link} to="/profile" variant="ghost">Profile</Button>
               <Button as={Link} to="/dashboard" variant="outline">
                 Dashboard
               </Button>
@@ -95,6 +96,7 @@ export default function Navbar() {
               {user ? (
                 <>
                   <p className="px-3 text-sm text-[#777970]">Signed in as {user.name}</p>
+                  <Button as={Link} to="/profile" variant="ghost" onClick={closeMenu}>Profile</Button>
                   <Button as={Link} to="/dashboard" variant="outline" onClick={closeMenu}>
                     Dashboard
                   </Button>
