@@ -86,12 +86,12 @@ export async function createProjectTables() {
     )
   `);
 
-  // Add the new fields safely to databases that already contain projects.
   await pool.query(`
     ALTER TABLE projects
       ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS credit_agreement BOOLEAN NOT NULL DEFAULT FALSE,
-      ADD COLUMN IF NOT EXISTS owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL
+      ADD COLUMN IF NOT EXISTS owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      ADD COLUMN IF NOT EXISTS image_url TEXT
   `);
 
   await pool.query(`
@@ -140,18 +140,18 @@ export async function getProjectById(projectId) {
 }
 
 export async function createProject(project, ownerId) {
-  const { title, type, description, has, needs, roles, creditAgreement } = project;
+  const { title, type, description, has, needs, roles, creditAgreement, imageUrl } = project;
   const result = await pool.query(
-    `INSERT INTO projects (title, type, description, has, needs, roles, credit_agreement, owner_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO projects (title, type, description, has, needs, roles, credit_agreement, owner_id, image_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING *`,
-    [title, type, description, has, needs, JSON.stringify(roles), creditAgreement, ownerId]
+    [title, type, description, has, needs, JSON.stringify(roles), creditAgreement, ownerId, imageUrl || null]
   );
   return result.rows[0];
 }
 
 export async function updateProject(projectId, project, ownerId = null, isAdmin = false) {
-  const { title, type, description, has, needs, roles, creditAgreement } = project;
+  const { title, type, description, has, needs, roles, creditAgreement, imageUrl } = project;
   const result = await pool.query(
     `UPDATE projects
      SET title = $1,
@@ -160,10 +160,11 @@ export async function updateProject(projectId, project, ownerId = null, isAdmin 
          has = $4,
          needs = $5,
          roles = $6,
-         credit_agreement = $7
-     WHERE id = $8 AND ($9::boolean = TRUE OR owner_id = $10)
+         credit_agreement = $7,
+         image_url = $8
+     WHERE id = $9 AND ($10::boolean = TRUE OR owner_id = $11)
      RETURNING *`,
-    [title, type, description, has, needs, JSON.stringify(roles), creditAgreement, projectId, isAdmin, ownerId]
+    [title, type, description, has, needs, JSON.stringify(roles), creditAgreement, imageUrl || null, projectId, isAdmin, ownerId]
   );
   return result.rows[0];
 }
