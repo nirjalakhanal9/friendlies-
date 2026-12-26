@@ -44,3 +44,11 @@ export async function ensureAdminAccount(email, passwordHash) {
   );
   return result.rows[0];
 }
+
+export async function setAvatar(id, avatarUrl) {
+  const result = await pool.query(
+    `UPDATE users SET avatar_url = $1 WHERE id = $2 RETURNING ${PUBLIC_COLUMNS}`,
+    [avatarUrl, id]
+  );
+  return result.rows[0];
+}
