@@ -12,13 +12,14 @@ import AdminDashboard from "./src/pages/AdminDashboard.jsx";
 import GuestRoute from "./src/Routes/GuestRoute.jsx";
 import ProtectedRoute from "./src/Routes/ProtectedRoute.jsx";
 import AdminRoute from "./src/Routes/AdminRoute.jsx";
+import Profile from "./src/pages/Profile.jsx";
 export default function App() {
   return <Routes>
     <Route element={<Layout />}><Route path="/" element={<Home />} /><Route path="/terms" element={<Terms />} /></Route>
     <Route element={<GuestRoute />}><Route path="/login" element={<Login />} /><Route path="/register" element={<Register />} /></Route>
     <Route path="/admin/login" element={<AdminLogin />} />
-    <Route element={<ProtectedRoute />}><Route path="/dashboard" element={<Dashboard />} /><Route path="/projects/new" element={<PostProject />} /></Route>
-    <Route element={<AdminRoute />}><Route path="/admin/dashboard" element={<AdminDashboard />} /><Route path="/admin/projects/edit/:id" element={<PostProject />} /></Route>
+    <Route element={<ProtectedRoute />}><Route path="/dashboard" element={<Dashboard />} /><Route path="/profile" element={<Profile />} /><Route path="/projects/new" element={<PostProject />} /></Route>
+    <Route element={<AdminRoute />}><Route path="/admin/dashboard" element={<AdminDashboard />} /><Route path="/admin/profile" element={<Profile />} /><Route path="/admin/projects/edit/:id" element={<PostProject />} /></Route>
     <Route path="*" element={<NotFound />} />
   </Routes>;
 }
