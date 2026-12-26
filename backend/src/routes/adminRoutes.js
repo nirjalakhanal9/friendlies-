@@ -1,0 +1,16 @@
+import { Router } from 'express';
+import { requireAuth, requireAdmin } from '../middleware/authMiddleware.js';
+import { editProject } from '../controllers/projectController.js';
+import { getOverview,listUsers,updateUser,deleteUser,listAllProjects,deleteAnyProject,listReports,resolveReport } from '../controllers/adminController.js';
+const router=Router();
+router.use(requireAuth,requireAdmin);
+router.get('/overview',getOverview);
+router.get('/users',listUsers);
+router.patch('/users/:id',updateUser);
+router.delete('/users/:id',deleteUser);
+router.get('/projects',listAllProjects);
+router.put('/projects/:id',editProject);
+router.delete('/projects/:id',deleteAnyProject);
+router.get('/reports',listReports);
+router.patch('/reports/:id/resolve',resolveReport);
+export default router;

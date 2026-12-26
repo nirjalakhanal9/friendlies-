@@ -1,4 +1,3 @@
-﻿
 import pool from "../config/db.js";
 
 const initialProjects = [
@@ -88,6 +87,27 @@ export async function createProjectTables() {
   `);
 
   await pool.query(`
+    ALTER TABLE projects
+      ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS credit_agreement BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      ADD COLUMN IF NOT EXISTS image_url TEXT
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS reports (
+      id SERIAL PRIMARY KEY,
+      reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+      reason VARCHAR(80) NOT NULL,
+      details TEXT NOT NULL DEFAULT '',
+      status VARCHAR(20) NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved')),
+      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      resolved_at TIMESTAMP
+    )
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS applications (
       id SERIAL PRIMARY KEY,
       project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
@@ -104,95 +124,56 @@ export async function createProjectTables() {
       `INSERT INTO projects (title, type, has, needs, roles)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (title) DO NOTHING`,
-      [
-        project.title,
-        project.type,
-        project.has,
-        project.needs,
-        JSON.stringify(project.roles)
-      ]
+      [project.title, project.type, project.has, project.needs, JSON.stringify(project.roles)]
     );
   }
 }
 
-// READ: Get all projects
 export async function getAllProjects() {
-  const result = await pool.query(
-    "SELECT * FROM projects ORDER BY id ASC"
-  );
-
+  const result = await pool.query("SELECT * FROM projects ORDER BY id DESC");
   return result.rows;
 }
 
-// READ: Get one project
 export async function getProjectById(projectId) {
-  const result = await pool.query(
-    "SELECT * FROM projects WHERE id = $1",
-    [projectId]
-  );
-
+  const result = await pool.query("SELECT * FROM projects WHERE id = $1", [projectId]);
   return result.rows[0];
 }
 
-// CREATE: Add a new project
-export async function createProject(project) {
-  const { title, type, has, needs, roles } = project;
-
+export async function createProject(project, ownerId) {
+  const { title, type, description, has, needs, roles, creditAgreement, imageUrl } = project;
   const result = await pool.query(
-    `INSERT INTO projects (title, type, has, needs, roles)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO projects (title, type, description, has, needs, roles, credit_agreement, owner_id, image_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING *`,
-    [
-      title,
-      type,
-      has,
-      needs,
-      JSON.stringify(roles)
-    ]
+    [title, type, description, has, needs, JSON.stringify(roles), creditAgreement, ownerId, imageUrl || null]
   );
-
   return result.rows[0];
 }
 
-// UPDATE: Edit an existing project
-export async function updateProject(projectId, project) {
-  const { title, type, has, needs, roles } = project;
-
+export async function updateProject(projectId, project, ownerId = null, isAdmin = false) {
+  const { title, type, description, has, needs, roles, creditAgreement, imageUrl } = project;
   const result = await pool.query(
     `UPDATE projects
      SET title = $1,
          type = $2,
-         has = $3,
-         needs = $4,
-         roles = $5
-     WHERE id = $6
+         description = $3,
+         has = $4,
+         needs = $5,
+         roles = $6,
+         credit_agreement = $7,
+         image_url = $8
+     WHERE id = $9 AND ($10::boolean = TRUE OR owner_id = $11)
      RETURNING *`,
-    [
-      title,
-      type,
-      has,
-      needs,
-      JSON.stringify(roles),
-      projectId
-    ]
+    [title, type, description, has, needs, JSON.stringify(roles), creditAgreement, imageUrl || null, projectId, isAdmin, ownerId]
   );
-
   return result.rows[0];
 }
 
-// DELETE: Remove a project
-export async function deleteProject(projectId) {
-  const result = await pool.query(
-    `DELETE FROM projects
-     WHERE id = $1
-     RETURNING *`,
-    [projectId]
-  );
-
+export async function deleteProject(projectId, ownerId = null, isAdmin = false) {
+  const result = await pool.query("DELETE FROM projects WHERE id = $1 AND ($2::boolean = TRUE OR owner_id = $3) RETURNING *", [projectId, isAdmin, ownerId]);
   return result.rows[0];
 }
 
-// Get applications belonging to a user
 export async function getUserApplications(userId) {
   const result = await pool.query(
     `SELECT project_id, role_name
@@ -200,11 +181,9 @@ export async function getUserApplications(userId) {
      WHERE user_id = $1`,
     [userId]
   );
-
   return result.rows;
 }
 
-// Apply to a project
 export async function createApplication(projectId, userId, roleName) {
   const result = await pool.query(
     `INSERT INTO applications (project_id, user_id, role_name)
@@ -213,6 +192,5 @@ export async function createApplication(projectId, userId, roleName) {
      RETURNING *`,
     [projectId, userId, roleName]
   );
-
   return result.rows[0];
 }
