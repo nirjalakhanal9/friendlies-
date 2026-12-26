@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+﻿import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../api/Client.js';
 
 export const AuthContext = createContext(null);
@@ -23,7 +23,7 @@ export function AuthProvider({ children }) {
   useEffect(() => { refreshUser(); }, [refreshUser]);
 
   async function register(details) {
-    return api('/auth/register', { method: 'POST', body: JSON.stringify(details) });
+    return api('/auth/register', { method: 'POST', body: details instanceof FormData ? details : JSON.stringify(details) });
   }
 
   async function login(credentials) {
@@ -51,3 +51,4 @@ export function useAuth() {
 }
 
 export default AuthProvider;
+
