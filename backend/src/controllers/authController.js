@@ -1,7 +1,6 @@
 
 import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
-import { saveImageDataUrl } from "../utils/imageUpload.js";
 import pool from "../config/db.js";
 import { validateRegister, validateLogin } from "../utils/validator.js";
 
@@ -33,7 +32,8 @@ export async function register(req, res) {
     throw new AppError("Email already registered", 409);
   }
 
-  const avatarUrl = await saveImageDataUrl(req.body.avatarDataUrl);
+  if (!req.file) throw new AppError("A profile picture is required to create a Friendlies account", 400);
+  const avatarUrl = `/uploads/avatars/${req.file.filename}`;
   const passwordHash = await bcrypt.hash(req.body.password, 10);
 
   const user = await createUser(name, email, passwordHash, avatarUrl);
@@ -96,14 +96,16 @@ export async function logout(req, res) {
   });
 }
 
-export async function updateProfile(req,res) {
-  const { name, avatarDataUrl } = req.body || {};
-  if (name !== undefined && (typeof name !== 'string' || name.trim().length < 2)) throw new AppError('Name must be at least 2 characters',400);
-  let avatarUrl;
-  if (avatarDataUrl) avatarUrl = await saveImageDataUrl(avatarDataUrl);
+export async function updateProfile(req, res) {
+  const { name } = req.body || {};
+  if (name !== undefined && (typeof name !== "string" || name.trim().length < 2)) {
+    throw new AppError("Name must be at least 2 characters", 400);
+  }
   const result = await pool.query(
-    `UPDATE users SET name=COALESCE($1,name), avatar_url=COALESCE($2,avatar_url) WHERE id=$3 RETURNING id,name,email,role,status,avatar_url,created_at`,
-    [name?.trim() || null, avatarUrl || null, req.user.id]
+    `UPDATE users SET name = COALESCE($1, name)
+     WHERE id = $2
+     RETURNING id, name, email, role, status, avatar_url, created_at`,
+    [name?.trim() || null, req.user.id]
   );
-  res.json({message:'Profile updated',user:result.rows[0]});
+  res.json({ message: "Profile updated", user: result.rows[0] });
 }
